@@ -19,12 +19,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - name: glslang
-        shell: bash
+        shell: powershell
         run: |
-          curl -fsSL -o /tmp/glslang.zip "https://github.com/KhronosGroup/glslang/releases/download/16.6.0/glslang-16.6.0-windows-x86_64-release.zip"
-          mkdir -p /tmp/glslang
-          unzip -q /tmp/glslang.zip -d /tmp/glslang
-          echo "LMX_GLSLANG=$(cygpath -w /tmp/glslang/bin/glslang.exe)" >> "$GITHUB_ENV"
+          $zip = Join-Path $env:RUNNER_TEMP 'glslang.zip'
+          $dir = Join-Path $env:RUNNER_TEMP 'glslang'
+          Invoke-WebRequest -Uri 'https://github.com/KhronosGroup/glslang/releases/download/16.6.0/glslang-16.6.0-windows-x86_64-release.zip' -OutFile $zip -UseBasicParsing
+          if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
+          Expand-Archive -Path $zip -DestinationPath $dir
+          $exe = Join-Path $dir 'bin\glslang.exe'
+          if (-not (Test-Path $exe)) { throw "glslang.exe not found at $exe" }
+          Add-Content -Path $env:GITHUB_ENV -Value "LMX_GLSLANG=$exe"
 
       - name: Inno Setup
         shell: powershell
