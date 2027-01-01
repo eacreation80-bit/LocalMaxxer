@@ -40,6 +40,7 @@ import { ThemePref, setThemePref, themePref } from './theme.js';
 import * as store from './store.js';
 import { SkillUse, createSkills } from './skills.js';
 import { COMPACT_ASK, GO_ON, GO_ON_TOOLS, WRAP_UP, charsOf, lastPart, plainNotes, sound, summaryNote, digest, budget, type Pace } from './compact.js';
+import { forkAfterAssistant, forkDisplayText, forkMessageActions, forkMessageBlock, forkSettings, forkSettingsSection, forkSystemNoteNow, type ForkImage } from './fork/ui.js';
 
 interface Stats {
   tokens: number;
@@ -76,6 +77,9 @@ interface Msg {
   files?: FileRef[];
   skills?: string[];
   auto?: boolean;
+  images?: ForkImage[];
+  imageError?: string;
+  imageBusy?: boolean;
 }
 
 const endSteps = (steps: Step[]): Step[] => steps.filter((s) => s.status !== 'prep').map((s) => (s.t === 'tool' && (s.status === 'ask' || s.status === 'question' || s.status === 'running' || s.status === 'pending') ? { ...s, status: 'error', title: s.title ?? `${s.label ?? s.name} was stopped` } : s));
@@ -2077,6 +2081,15 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     return `${fmt((100 * Math.min(s.prefilled_tokens, s.prompt_tokens)) / s.prompt_tokens)}% reused`;
   }
 
+  function forkHooks() {
+    return {
+      persist,
+      render: () => renderAll(),
+      toast,
+      unload: () => { void send({ type: 'unload' }); loadedId = null; },
+    };
+  }
+
   function messageEl(m: Msg, index: number): HTMLElement {
     const el = messageElInner(m, index);
     el.dataset.i = String(index);
@@ -2089,13 +2102,16 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       const actions = h('div', { class: 'msg-actions' },
         copyButton(() => m.text),
         h('button', { class: 'copy-btn', type: 'button', title: 'Edit and send again (replaces the replies after it)', onclick: () => editFrom(index) }, icon('edit', 14), h('span', null, 'Edit')),
+        current ? forkMessageActions(m, current, forkHooks()) : null,
       );
       const files = m.files?.length ? h('div', { class: 'msg-files' }, ...m.files.map((r) => fileChip(r, { onOpen: r.path ? () => void window.lmx.showItem(r.path) : undefined }))) : null;
-      return h('div', { class: 'msg user' }, h('div', { class: 'user-col' }, files, m.text ? h('div', { class: 'bubble' }, ...linkify(m.text)) : null, actions));
+      return h('div', { class: 'msg user' }, h('div', { class: 'user-col' }, files, m.text ? h('div', { class: 'bubble' }, ...linkify(m.text)) : null, forkMessageBlock(m), actions));
     }
     const body = m.agent ? h('div', { class: 'agent-steps' }) : h('div', { class: 'md' });
     if (m.agent) renderSteps(body, m, false);
-    else body.append(renderMarkdown(m.text));
+    else body.append(renderMarkdown(forkDisplayText(m)));
+    const forkPics = forkMessageBlock(m);
+    if (forkPics) body.append(forkPics);
     const reuse = m.stats ? reuseOf(m.stats) : null;
     const s = m.stats;
     const meta = s
@@ -2109,10 +2125,11 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
           m.cancelled ? h('span', null, 'stopped') : null,
         )
       : null;
-    const actions = m.text
+    const actions = m.text || m.images?.length || m.imageError || m.imageBusy
       ? h('div', { class: 'msg-actions' },
-          copyButton(() => m.text),
+          m.text ? copyButton(() => m.text) : null,
           last ? h('button', { class: 'copy-btn', type: 'button', title: 'Write this answer again', onclick: () => regenerate() }, icon('retry', 14), h('span', null, 'Retry')) : null,
+          current ? forkMessageActions(m, current, forkHooks()) : null,
           meta,
         )
       : meta;
@@ -2131,6 +2148,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     ['chats', 'chat', 'Chats'],
     ['storage', 'folder', 'Storage'],
     ['pc', 'cpu', `This ${PC}`],
+    ['comfy', 'image', 'ComfyUI images'],
   ];
 
   function memBar(label: string, usedMb: number | null, totalGb: number | null, note: string): HTMLElement {
@@ -2531,6 +2549,9 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         h('div', { class: 'card set-card' },
           setRow('Model files folder', modelsFolder(), h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: async () => { const err = await chooseFolder(); if (err) toast(err); renderModels(); } }, 'Change')),
         ),
+      ),
+      sec('comfy', 'image', 'ComfyUI images',
+        forkSettingsSection(setRow, toast, () => renderModels()),
       ),
       sec('pc', 'cpu', `This ${PC}`,
         h('div', { class: 'card set-card' },
@@ -3179,6 +3200,8 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     if (chat.video) messages.unshift({ role: 'system', content: videoNote(chat) });
     if (opts.skill?.note) messages.unshift({ role: 'system', content: opts.skill.note });
     if (opts.note && !usePc) messages.unshift({ role: 'system', content: opts.note });
+    const comfyNote = forkSystemNoteNow();
+    if (comfyNote && !usePc) messages.unshift({ role: 'system', content: comfyNote });
     const used = chat.messages.some((x) => x.steps?.some((s) => s.t === 'tool' && s.name));
     return {
       type: 'generate', id, chat: chat.id, messages, effort: opts.thinking !== undefined ? (opts.thinking ? 'high' : 'off') : effort, model: m.id, context: roomFor(chat, m), variant: variantOf(m.id) ?? undefined, turbo: turboOf(m.id),
@@ -4868,6 +4891,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       if (fin?.jobId) jobFinished(fin, finMsg, m.cancelled ? 'stopped' : 'done');
       else userAt = Date.now();
       renderAll();
+      if (fin && !m.cancelled && !fin.jobId) void forkAfterAssistant(fin, finMsg, forkHooks());
     }
   }
   on((m) => crew.solid(() => handleMsg(m)));
@@ -4883,6 +4907,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   renderMic();
   renderTasks();
   renderAll();
+  void forkSettings();
   if (sideMode === 'image') showView('image');
   else if (sideMode === 'jobs') {
     introSeen = true;

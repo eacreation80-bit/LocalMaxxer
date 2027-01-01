@@ -1,0 +1,10 @@
+.fork-images { display: flex; flex-direction: column; gap: 12px; margin: 10px 0 4px; }
+.fork-figure { margin: 0; }
+.fork-img { display: block; max-width: min(100%, 520px); border-radius: 10px; border: 1px solid var(--line, #333); background: #111; }
+.fork-figure figcaption { margin-top: 6px; color: var(--muted); font-size: 12px; }
+.fork-img-acts, .fork-acts { display: inline-flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.fork-busy, .fork-error { font-size: 13px; color: var(--muted); }
+.fork-error { color: var(--danger, #d66); }
+.fork-input { min-width: 240px; max-width: 360px; height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line, #333); background: var(--bg); color: var(--text); }
+.fork-settings .set-row { align-items: center; }
+.fork-chat-export { display: flex; justify-content: flex-end; margin: 0 0 8px; }
