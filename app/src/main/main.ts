@@ -21,6 +21,7 @@ import { PcOverlay } from './pcOverlay';
 import { Skills } from './skills';
 import { Vault, WipeJob, runPendingWipe, scheduleWipe, validPin } from './vault';
 import { VideoMaker, VideoToolResult } from './video';
+import { registerFork } from './fork/ipc';
 
 runPendingWipe();
 
@@ -662,6 +663,7 @@ if (!gotLock) {
     settings = loadSettings();
     protocol.handle('lmx', serveUI);
     videoMaker.init();
+    registerFork({ fromOurUI, imagesDir: () => imagesDir(), assetsRoot: path.resolve(__dirname, '..', '..', 'assets') });
     ipcMain.handle('lmx:mediaUrl', (e, p: unknown) => (fromOurUI(e.senderFrame?.url) && typeof p === 'string' ? videoMaker.mediaUrl(ORIGIN, p) : null));
     ipcMain.handle('lmx:existing', (e, list: unknown) => (fromOurUI(e.senderFrame?.url) && Array.isArray(list) ? list.filter((p): p is string => typeof p === 'string' && fsSync.existsSync(p)) : []));
     ipcMain.handle('lmx:videosDir', (e) => (fromOurUI(e.senderFrame?.url) ? videosDir() : null));

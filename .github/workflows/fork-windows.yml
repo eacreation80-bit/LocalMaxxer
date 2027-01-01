@@ -1,0 +1,45 @@
+name: Fork Windows installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: glslang
+        shell: bash
+        run: |
+          curl -fsSL -o /tmp/glslang.zip "https://github.com/KhronosGroup/glslang/releases/download/16.6.0/glslang-16.6.0-windows-x86_64-release.zip"
+          mkdir -p /tmp/glslang
+          unzip -q /tmp/glslang.zip -d /tmp/glslang
+          echo "LMX_GLSLANG=$(cygpath -w /tmp/glslang/bin/glslang.exe)" >> "$GITHUB_ENV"
+
+      - name: Inno Setup
+        shell: powershell
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installer
+        shell: powershell
+        run: powershell -File scripts/package-windows.ps1
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: LocalMaxxer-Win64-Setup
+          path: |
+            release/LocalMaxxer-Win64-Setup.exe
+            release/LocalMaxxer-Win64-Setup.exe.sha256
+            release/LocalMaxxer-windows-x64.zip
+            release/LocalMaxxer-windows-x64.zip.sha256

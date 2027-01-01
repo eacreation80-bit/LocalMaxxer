@@ -82,4 +82,12 @@ contextBridge.exposeInMainWorld('lmx', {
   videoWorkspace: (id: string): Promise<string | null> => ipcRenderer.invoke('lmx:videoWorkspace', id),
   deleteVideo: (req: { files: string[]; folder?: string }): Promise<number> => ipcRenderer.invoke('lmx:deleteVideo', req),
   filePath: (f: File): string => { try { return webUtils.getPathForFile(f); } catch { return ''; } },
+  forkSettings: (patch?: unknown): Promise<unknown> => ipcRenderer.invoke('lmx:forkSettings', patch ?? null),
+  forkPresets: (): Promise<unknown> => ipcRenderer.invoke('lmx:forkPresets'),
+  forkPing: (): Promise<unknown> => ipcRenderer.invoke('lmx:forkPing'),
+  forkGenerate: (req: unknown): Promise<unknown> => ipcRenderer.invoke('lmx:forkGenerate', req),
+  forkSaveImage: (p: string): Promise<unknown> => ipcRenderer.invoke('lmx:forkSaveImage', p),
+  forkExport: (req: unknown): Promise<unknown> => ipcRenderer.invoke('lmx:forkExport', req),
+  forkOpenWorkflows: (): Promise<boolean> => ipcRenderer.invoke('lmx:forkOpenWorkflows'),
+  forkOpenImages: (): Promise<boolean> => ipcRenderer.invoke('lmx:forkOpenImages'),
 });

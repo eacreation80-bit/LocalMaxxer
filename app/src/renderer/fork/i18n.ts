@@ -1,0 +1,58 @@
+const FR = typeof navigator !== 'undefined' && /^fr\b/i.test(navigator.language || '');
+
+const EN = {
+  generate: 'Generate image',
+  generating: 'Generating…',
+  save: 'Save',
+  download: 'Download',
+  pdf: 'PDF',
+  excel: 'Excel',
+  exportPdf: 'Export PDF',
+  exportExcel: 'Export Excel',
+  settings: 'ComfyUI images',
+  url: 'ComfyUI address',
+  urlHelp: 'Default is http://127.0.0.1:8188. Change it if ComfyUI listens elsewhere.',
+  preset: 'Workflow preset',
+  auto: 'Generate when the chat asks for an image',
+  autoHelp: 'If you ask for a drawing, card or illustration, the reply can include pictures from ComfyUI.',
+  unload: 'Unload the chat model during image generation',
+  unloadHelp: 'Frees GPU memory so ComfyUI can run on an 8 GB card. The chat model reloads on the next message.',
+  check: 'Check ComfyUI',
+  openWorkflows: 'Open custom workflows folder',
+  openImages: 'Open generated images folder',
+  notRunning: 'ComfyUI is not running. Start ComfyUI, then try again.',
+  saved: 'Saved',
+  exportFailed: 'Export failed',
+  ready: 'ComfyUI is reachable.',
+  size: 'Image size',
+};
+
+const FR_STR: typeof EN = {
+  generate: 'Générer l’image',
+  generating: 'Génération…',
+  save: 'Enregistrer',
+  download: 'Télécharger',
+  pdf: 'PDF',
+  excel: 'Excel',
+  exportPdf: 'Exporter en PDF',
+  exportExcel: 'Exporter en Excel',
+  settings: 'Images ComfyUI',
+  url: 'Adresse de ComfyUI',
+  urlHelp: 'Par défaut : http://127.0.0.1:8188. Changez-la si ComfyUI écoute ailleurs.',
+  preset: 'Préréglage de workflow',
+  auto: 'Générer quand le chat demande une image',
+  autoHelp: 'Si vous demandez un dessin, une carte ou une illustration, la réponse peut inclure des images ComfyUI.',
+  unload: 'Décharger le modèle de chat pendant la génération',
+  unloadHelp: 'Libère la mémoire GPU pour que ComfyUI tourne sur une carte 8 Go. Le modèle se recharge au message suivant.',
+  check: 'Vérifier ComfyUI',
+  openWorkflows: 'Ouvrir le dossier des workflows perso',
+  openImages: 'Ouvrir le dossier des images générées',
+  notRunning: 'ComfyUI n’est pas démarré. Lancez ComfyUI, puis réessayez.',
+  saved: 'Enregistré',
+  exportFailed: 'L’export a échoué',
+  ready: 'ComfyUI répond.',
+  size: 'Taille de l’image',
+};
+
+export const t = FR ? FR_STR : EN;
+export const isFr = FR;
